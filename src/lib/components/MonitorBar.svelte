@@ -19,6 +19,7 @@
   import GroupMonitorPopover from "./GroupMonitorPopover.svelte";
   import { t } from "$lib/stores/i18n";
   import { page } from "$app/state";
+  import UptimeTrendChart from "./UptimeTrendChart.svelte";
 
   interface Props {
     tag: string;
@@ -161,8 +162,11 @@
       </Item.Content>
     </Item.Root>
     {#if !compact}
-      <div class="mx-auto flex w-full flex-col gap-1 px-4">
-        <StatusBarCalendar data={data.uptimeData} monitorTag={tag} barHeight={40} radius={8} />
+      <!-- Uptime curve and the status timeline share one frame and one x-axis:
+           day N of the curve sits exactly above bar N. -->
+      <div class="bg-muted/10 mx-4 rounded-2xl border px-3 pt-2 pb-1">
+        <UptimeTrendChart data={data.uptimeData} />
+        <StatusBarCalendar data={data.uptimeData} monitorTag={tag} barHeight={30} radius={8} />
         <div class="flex min-w-0 justify-between gap-3">
           <p class="text-muted-foreground min-w-0 truncate text-xs font-medium">
             {$formatDate(new Date(data.fromTimeStamp * 1000), page.data.dateAndTimeFormat.dateOnly)}
