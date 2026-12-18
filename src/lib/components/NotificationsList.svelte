@@ -74,7 +74,15 @@
     <span>{$formatDate(item.eventDate, page.data.dateAndTimeFormat.datePlusTime)}</span>
 
     <span>•</span>
-    <span>{$formatDuration(item.eventStartDateTime, item.eventEndDateTime, $t("Ongoing"))}</span>
+    <span>
+      {#if item.eventEndDateTime == null}
+        {$t("Ongoing")}
+      {:else}
+        {@const duration = $formatDuration(item.eventStartDateTime, item.eventEndDateTime)}
+        {@const label = $t("Lasted %duration", { duration })}
+        {label === "Lasted %duration" ? duration : label}
+      {/if}
+    </span>
   </div>
 {/snippet}
 

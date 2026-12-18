@@ -48,6 +48,7 @@
     "Included Monitors (%count)": "包括的监控项 (%count)",
     "INVESTIGATING": "调查中",
     "Last Updated": "最后更新",
+    "Lasted %duration": "持续 %duration",
     "Latency": "延迟",
     "Latency Embed": "嵌入延迟",
     "Latency Over Time": "历史延迟",

@@ -52,6 +52,7 @@
     "INVESTIGATING": "INVESTIGATING",
     "Expires At": "Expires At",
     "Last Updated": "Last Updated",
+    "Lasted %duration": "Lasted %duration",
     "Latency": "Latency",
     "Latency Embed": "Latency Embed",
     "Latency Over Time": "Latency Over Time",
