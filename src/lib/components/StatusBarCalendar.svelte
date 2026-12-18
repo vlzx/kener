@@ -327,6 +327,19 @@
     return "text-up";
   }
 
+  const DAY_STATUS_LABEL: Record<string, string> = {
+    "All Systems Operational": "Operational",
+    "Partial Degraded Performance": "Partially Degraded",
+    "Degraded Performance": "Mostly Degraded",
+    "Partial System Outage": "Partial Outage",
+    "Major System Outage": "Major Outage"
+  };
+
+  function getDayStatusSummary(item: TimestampStatusCount): string {
+    const summary = GetStatusSummary(item);
+    return DAY_STATUS_LABEL[summary] ?? summary;
+  }
+
   onMount(() => {
     mounted = true;
     dpr = window.devicePixelRatio || 1;
@@ -383,7 +396,7 @@
       class="bg-popover text-popover-foreground pointer-events-none absolute z-20 w-max -translate-x-1/2 rounded-md border px-2 py-1 text-xs font-medium whitespace-nowrap shadow-sm"
       style={tooltipStyle}
     >
-      <span class={getStatusColor(hoveredBar.data)}>{$t(GetStatusSummary(hoveredBar.data))}</span>
+      <span class={getStatusColor(hoveredBar.data)}>{$t(getDayStatusSummary(hoveredBar.data))}</span>
       <span class="text-muted-foreground">@</span>
       {$formatDate(hoveredBar.data.ts, page.data.dateAndTimeFormat.dateOnly)}
       {#if hoveredBar.data.avgLatency > 0}

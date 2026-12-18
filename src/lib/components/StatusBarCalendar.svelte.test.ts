@@ -29,7 +29,7 @@ describe("StatusBarCalendar", () => {
 
   it("shows status summary, date, and latency in the tooltip of the hovered day", async () => {
     // Three bars: hovering the canvas center lands on the middle bar (index 1),
-    // which is 90% down => "Major System Outage" (>= 75% threshold).
+    // which is 90% down => "Major Outage" (>= 75% threshold).
     const data = [
       day({ countOfUp: 100 }),
       day({ countOfDown: 90, countOfUp: 10, avgLatency: 250 }),
@@ -39,7 +39,7 @@ describe("StatusBarCalendar", () => {
 
     await screen.getByLabelText("Status calendar showing 3-day uptime data").hover();
 
-    await expect.element(screen.getByText("Major System Outage")).toBeInTheDocument();
+    await expect.element(screen.getByText("Major Outage")).toBeInTheDocument();
     // page.data.dateAndTimeFormat.dateOnly is mocked as "yyyy-MM-dd" in vitest-setup-client.ts
     await expect.element(screen.getByText("2026-01-15", { exact: false })).toBeInTheDocument();
     await expect.element(screen.getByText("250ms")).toBeInTheDocument();
@@ -51,6 +51,6 @@ describe("StatusBarCalendar", () => {
 
     await screen.getByLabelText("Status calendar showing 3-day uptime data").hover();
 
-    await expect.element(screen.getByText("Partial System Outage")).toBeInTheDocument();
+    await expect.element(screen.getByText("Partial Outage")).toBeInTheDocument();
   });
 });
