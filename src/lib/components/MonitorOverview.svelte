@@ -50,16 +50,31 @@
     }));
   });
 
-  // Default to maxDays (first item since sorted descending)
+  // Default to 30 days when available so newly onboarded monitors don't lead with 60 empty days
   let selectedDayIndex = $state(0);
+  let initializedDefaultRange = false;
+  $effect.pre(() => {
+    if (initializedDefaultRange) return;
+    const thirtyIdx = dayOptions.findIndex((o) => o.days === 30);
+    if (thirtyIdx >= 0) {
+      selectedDayIndex = thirtyIdx;
+    }
+    initializedDefaultRange = true;
+  });
   let selectedDays = $derived(dayOptions[selectedDayIndex]?.days ?? maxDays);
   let endOfDayTodayAtTz = $derived(getEndOfDayAtTz($selectedTimezone));
 
   // Latency metric toggle: "average" | "maximum" | "minimum"
   let latencyMetric = $state("average");
 
-  // Display values from API response (already formatted as strings)
-  let displayUptime = $derived(overviewData?.uptime ?? "--");
+  let isFirstToken = $derived(overviewData?.latencyKind === "first-token");
+
+  // Display values from API response (match 2-decimal precision on home page)
+  let displayUptime = $derived.by(() => {
+    if (!overviewData || overviewData.uptime === "-") return "—";
+    const num = Number(overviewData.uptime);
+    return Number.isFinite(num) ? `${num.toFixed(2)}%` : overviewData.uptime;
+  });
 
   let displayAvgLatency = $derived(overviewData?.avgLatency ?? "--");
   let displayMaxLatency = $derived(overviewData?.maxLatency ?? "--");
@@ -69,11 +84,11 @@
   let displayData = $derived(overviewData?.uptimeData ?? []);
 
   // Latency metric label map
-  const metricLabels: Record<string, string> = {
-    average: $t("Avg Latency"),
-    maximum: $t("Max Latency"),
-    minimum: $t("Min Latency")
-  };
+  let metricLabels = $derived<Record<string, string>>({
+    average: $t(isFirstToken ? "Average First-Token Latency" : "Avg Latency"),
+    maximum: $t(isFirstToken ? "Max TTFT" : "Max Latency"),
+    minimum: $t(isFirstToken ? "Min TTFT" : "Min Latency")
+  });
 
   // Transform uptimeData into chart-ready points based on selected metric
   let latencyChartData = $derived.by(() => {
@@ -192,8 +207,8 @@
       <!-- Stats Summary -->
       <div class="flex gap-4">
         <div class="flex flex-1 flex-col items-start gap-1">
-          <p class="text-2xl font-semibold">{displayUptime}%</p>
-          <p class="text-muted-foreground text-sm font-medium">{$t("Uptime")}</p>
+          <p class="text-2xl font-semibold tabular-nums">{displayUptime}</p>
+          <p class="text-muted-foreground text-sm font-medium">{$t("Availability")}</p>
         </div>
       </div>
 
@@ -245,9 +260,9 @@
                 }}
                 class="flex justify-between"
               >
-                <ToggleGroup.Item value="average" aria-label="Average latency">{$t("Avg Latency")}</ToggleGroup.Item>
-                <ToggleGroup.Item value="maximum" aria-label="Maximum latency">{$t("Max Latency")}</ToggleGroup.Item>
-                <ToggleGroup.Item value="minimum" aria-label="Minimum latency">{$t("Min Latency")}</ToggleGroup.Item>
+                <ToggleGroup.Item value="average" aria-label="Average latency">{metricLabels.average}</ToggleGroup.Item>
+                <ToggleGroup.Item value="maximum" aria-label="Maximum latency">{metricLabels.maximum}</ToggleGroup.Item>
+                <ToggleGroup.Item value="minimum" aria-label="Minimum latency">{metricLabels.minimum}</ToggleGroup.Item>
               </ToggleGroup.Root>
             </Popover.Content>
           </Popover.Root>
@@ -257,15 +272,17 @@
         <div class="mb-3 flex justify-between gap-4">
           <div class="flex flex-col items-start gap-1">
             <p class="text-lg font-semibold">{displayMinLatency}</p>
-            <p class="text-muted-foreground text-xs">{$t("Minimum Latency")}</p>
+            <p class="text-muted-foreground text-xs">{$t(isFirstToken ? "Min TTFT" : "Minimum Latency")}</p>
           </div>
           <div class="flex flex-col items-center gap-1">
             <p class="text-lg font-semibold">{displayAvgLatency}</p>
-            <p class="text-muted-foreground text-xs">{$t("Average Latency")}</p>
+            <p class="text-muted-foreground text-xs">
+              {$t(isFirstToken ? "Average First-Token Latency" : "Average Latency")}
+            </p>
           </div>
           <div class="flex flex-col items-end gap-1">
             <p class="text-lg font-semibold">{displayMaxLatency}</p>
-            <p class="text-muted-foreground text-xs">{$t("Maximum Latency")}</p>
+            <p class="text-muted-foreground text-xs">{$t(isFirstToken ? "Max TTFT" : "Maximum Latency")}</p>
           </div>
         </div>
 

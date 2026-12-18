@@ -4,6 +4,7 @@ import type { StatusType } from "$lib/types/status";
 import type { MonitorRecord, MonitoringData, TimestampStatusCount } from "$lib/server/types/db";
 import { UptimeCalculator } from "$lib/server/tool";
 import type { MonitorBarResponse } from "./get";
+import { resolveProbeThresholds } from "./probeRegistry";
 import { ResolveSslExpiresAtMs } from "$lib/clientTools";
 import { AttachSslCacheFields } from "$lib/server/controllers/monitorsController";
 
@@ -21,6 +22,60 @@ const parseMonitorSettings = (value: string | null): ParsedMonitorSettings => {
     return {};
   }
 };
+
+// Model probes put TTFT into Kener's latency field via their API eval.
+function measuresFirstToken(monitor: MonitorRecord): boolean {
+  if (monitor.monitor_type !== "API" || !monitor.type_data) return false;
+  try {
+    const evaluate = JSON.parse(monitor.type_data)?.eval;
+    return typeof evaluate === "string" && /\bttft_ms\b/.test(evaluate);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Extracts a fixed check interval in seconds from common cron expressions
+ * (e.g. `* * * * *`, `*\/5 * * * *`, `0 * * * *`, `0 *\/2 * * *`).
+ */
+export function parseCronIntervalSeconds(cron: string | null | undefined): number | undefined {
+  if (!cron) return undefined;
+  const parts = cron.trim().split(/\s+/);
+  if (parts.length === 5) {
+    const [min, hour, dom, mon, dow] = parts;
+    if (dom !== "*" || mon !== "*" || dow !== "*") return undefined;
+    if (/^\d+$/.test(min)) {
+      if (hour === "*" || hour === "*/1") return 3600;
+      const hourStep = hour.match(/^\*\/(\d+)$/);
+      if (hourStep) {
+        const n = Number(hourStep[1]);
+        return n > 0 ? n * 3600 : undefined;
+      }
+      return undefined;
+    }
+    if (hour === "*") {
+      if (min === "*" || min === "*/1") return 60;
+      const minStep = min.match(/^\*\/(\d+)$/);
+      if (minStep) {
+        const n = Number(minStep[1]);
+        return n > 0 ? n * 60 : undefined;
+      }
+    }
+    return undefined;
+  }
+  if (parts.length === 6) {
+    const [sec, min, hour, dom, mon, dow] = parts;
+    if (min === "*" && hour === "*" && dom === "*" && mon === "*" && dow === "*") {
+      if (sec === "*" || sec === "*/1") return 1;
+      const secStep = sec.match(/^\*\/(\d+)$/);
+      if (secStep) {
+        const n = Number(secStep[1]);
+        return n > 0 ? n : undefined;
+      }
+    }
+  }
+  return undefined;
+}
 
 /**
  * Parses an integer query param, falling back when it is missing or not a whole
@@ -107,6 +162,9 @@ export const buildMonitorBarResponseFromRawData = (
     monitorSettings.uptime_formula_numerator,
     monitorSettings.uptime_formula_denominator,
   );
+  const isFirstToken = measuresFirstToken(monitor);
+  const probeThresholds = isFirstToken ? resolveProbeThresholds(monitor) : null;
+  const checkIntervalSeconds = parseCronIntervalSeconds(monitor.cron);
 
   return {
     name: monitor.name,
@@ -118,6 +176,9 @@ export const buildMonitorBarResponseFromRawData = (
     fromTimeStamp: startTime,
     toTimeStamp: endOfDayTodayAtTz - 1,
     avgLatency: uptimeCalculationResult.avgLatency,
+    ...(isFirstToken ? { latencyKind: "first-token" } : {}),
+    ...(probeThresholds ? { probeThresholds } : {}),
+    ...(checkIntervalSeconds !== undefined ? { checkIntervalSeconds } : {}),
     maxLatency: uptimeCalculationResult.maxLatency,
     minLatency: uptimeCalculationResult.minLatency,
     monitorType: monitor.monitor_type,

@@ -16,9 +16,20 @@
     radius?: number;
     class?: string;
     disableClick?: boolean;
+    hoveredIndex?: number | null;
+    tooltipPlacement?: "top" | "bottom";
   }
 
-  let { data, monitorTag, barHeight = 40, radius = 8, class: className = "", disableClick = false }: Props = $props();
+  let {
+    data,
+    monitorTag,
+    barHeight = 40,
+    radius = 8,
+    class: className = "",
+    disableClick = false,
+    hoveredIndex = $bindable<number | null>(null),
+    tooltipPlacement = "top"
+  }: Props = $props();
 
   // Canvas state
   let canvas = $state<HTMLCanvasElement | null>(null);
@@ -32,13 +43,14 @@
 
   // Calculate clamped tooltip position to prevent overflow
   let tooltipStyle = $derived.by(() => {
+    const verticalPos = tooltipPlacement === "bottom" ? `top: ${barHeight + 12}px;` : `bottom: ${barHeight + 16}px;`;
     if (!hoveredBar || !tooltipEl) {
-      return `left: 0px; bottom: ${barHeight + 16}px; opacity: 0;`;
+      return `left: 0px; ${verticalPos} opacity: 0;`;
     }
 
     const tooltipWidth = tooltipEl.offsetWidth;
     const halfTooltip = tooltipWidth / 2;
-    const padding = 4; // Small padding from edges
+    const padding = 0;
 
     // Clamp position so tooltip stays within container
     let left = hoveredBar.x;
@@ -51,7 +63,7 @@
       left = maxLeft;
     }
 
-    return `left: ${left}px; bottom: ${barHeight + 16}px;`;
+    return `left: ${left}px; ${verticalPos}`;
   });
 
   // Dialog state for day detail
@@ -64,9 +76,6 @@
   const colorDegraded = $derived(page.data.siteStatusColors?.DEGRADED || "#eab308");
   const colorMaintenance = $derived(page.data.siteStatusColors?.MAINTENANCE || "#3b82f6");
   const gap = 0;
-
-  // Track hovered index separately for efficient redraw
-  let hoveredIndex = $state<number | null>(null);
 
   function calculateBarWidth(): number {
     if (!data || data.length === 0 || canvasWidth === 0) return 0;
@@ -347,9 +356,10 @@
     const _width = canvasWidth;
     const _data = data;
     const _mode = mode.current;
+    const _hoveredIndex = hoveredIndex;
 
     if (_width > 0 && _data && _data.length > 0 && mounted) {
-      drawBars(hoveredIndex);
+      drawBars(_hoveredIndex);
     }
   });
 </script>
@@ -370,7 +380,7 @@
   {#if hoveredBar}
     <div
       bind:this={tooltipEl}
-      class="bg-popover text-popver-foreground pointer-events-none absolute z-20 w-max -translate-x-1/2 rounded-md border px-2 py-1 text-xs font-medium whitespace-nowrap"
+      class="bg-popover text-popover-foreground pointer-events-none absolute z-20 w-max -translate-x-1/2 rounded-md border px-2 py-1 text-xs font-medium whitespace-nowrap shadow-sm"
       style={tooltipStyle}
     >
       <span class={getStatusColor(hoveredBar.data)}>{$t(GetStatusSummary(hoveredBar.data))}</span>

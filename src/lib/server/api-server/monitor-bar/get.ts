@@ -5,6 +5,7 @@ import { GetMinuteStartNowTimestampUTC } from "$lib/server/tool";
 import type { StatusType } from "$lib/types/status";
 import type { TimestampStatusCount } from "$lib/server/types/db";
 import { buildMonitorBarResponse, parseIntParam } from "./shared";
+import type { ProbeThresholds } from "./probeRegistry";
 import GC from "$lib/global-constants";
 
 const DEFAULT_DAYS = 90;
@@ -22,6 +23,9 @@ export interface MonitorBarResponse {
   currentStatus: StatusType;
   uptime: string;
   avgLatency: string;
+  latencyKind?: "first-token";
+  probeThresholds?: ProbeThresholds;
+  checkIntervalSeconds?: number;
   uptimeData: TimestampStatusCount[];
   fromTimeStamp: number;
   toTimeStamp: number;

@@ -89,6 +89,21 @@ export const load: PageServerLoad = async ({ params, parent }) => {
       ? monitor.monitor_settings_json.monitor_status_history_days.mobile || GC.DEFAULT_STATUS_HISTORY_DAYS_MOBILE
       : monitor.monitor_settings_json.monitor_status_history_days.desktop || GC.DEFAULT_STATUS_HISTORY_DAYS_DESKTOP;
   }
+  const monitorLastStatus =
+    item.countOfMaintenance > 0
+      ? GC.MAINTENANCE
+      : item.countOfDown > 0
+        ? GC.DOWN
+        : item.countOfDegraded > 0
+          ? GC.DEGRADED
+          : item.countOfUp > 0
+            ? GC.UP
+            : GetStatusSummary(item);
+  const evaluateScript =
+    monitor.monitor_type === "API" && typeof monitor.type_data === "object" && monitor.type_data
+      ? (monitor.type_data as { eval?: unknown }).eval
+      : undefined;
+  const isFirstToken = typeof evaluateScript === "string" && /\bttft_ms\b/.test(evaluateScript);
   return {
     ...{
       monitorTag: monitor_tag,
@@ -96,7 +111,8 @@ export const load: PageServerLoad = async ({ params, parent }) => {
       monitorImage: monitor.image,
       monitorDescription: monitor.description,
       monitorId: monitor.id,
-      monitorLastStatus: GetStatusSummary(item),
+      monitorLastStatus,
+      isFirstToken,
       textClass: GetStatusColor(item),
       monitorLastStatusTimestamp: item.ts,
       monitorLastLatency: ParseLatency(item.avgLatency),

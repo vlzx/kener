@@ -10,9 +10,18 @@
     data: TimestampStatusCount[];
     height?: number;
     class?: string;
+    subtitle?: string;
+    hoveredIndex?: number | null;
   }
 
-  let { data, height = 44, class: className = "" }: Props = $props();
+  let {
+    data,
+    height = 36,
+    class: className = "",
+    subtitle = "",
+    hoveredIndex = $bindable<number | null>(null)
+  }: Props = $props();
+  const gradientId = $props.id();
 
   // Every card shares this axis, so a given curve height means the same uptime
   // on every card. A 0–100 axis turns a normal month of 99.x% into a flat line;
@@ -20,7 +29,7 @@
   // the baseline and marked with a dot instead of being dropped.
   const Y_FLOOR = 80;
   const Y_CEIL = 100;
-  const PAD = { top: 6, right: 0, bottom: 4, left: 0 };
+  const PAD = { top: 5, right: 0, bottom: 3, left: 0 };
 
   interface DayPoint {
     index: number;
@@ -77,7 +86,6 @@
 
   let width = $state(0);
   let plot = $state<HTMLDivElement | null>(null);
-  let hoveredIndex = $state<number | null>(null);
 
   let plotW = $derived(Math.max(0, width - PAD.left - PAD.right));
   let plotH = $derived(Math.max(0, height - PAD.top - PAD.bottom));
@@ -135,7 +143,7 @@
     return points[index]?.uptime === null ? null : index;
   }
 
-  let hovered = $derived(hoveredIndex === null ? null : points[hoveredIndex]);
+  let hovered = $derived(hoveredIndex !== null && points[hoveredIndex]?.uptime !== null ? points[hoveredIndex] : null);
 
   let readout = $derived.by(() => {
     const bounds = range.min === range.max ? `${range.max}%` : `${range.min}–${range.max}%`;
@@ -160,9 +168,15 @@
 {#if hasData}
   <div class={className}>
     <div class="mb-1 flex items-baseline justify-between gap-2">
-      <p class="text-muted-foreground text-xs font-medium">{$t("Uptime")}</p>
+      <p class="text-muted-foreground flex min-w-0 items-baseline gap-1.5 truncate text-xs font-medium">
+        <span>{$t("Daily Availability")}</span>
+        {#if subtitle}
+          <span class="text-muted-foreground/75 font-normal">· {subtitle}</span>
+        {/if}
+      </p>
       <p class="text-muted-foreground text-xs font-medium tabular-nums">
-        {readout}{#if hoveredIsToday}（{$t("Now")}）{/if}
+        {readout}{#if hoveredIsToday}
+          · {$t("Now")}{/if}
       </p>
     </div>
     <div bind:this={plot} class="relative w-full" style="height: {height}px;">
@@ -172,17 +186,23 @@
         viewBox="0 0 {width} {height}"
         class="block"
         role="img"
-        aria-label="{$t('Uptime')} {range.min}–{range.max}%"
+        aria-label="{$t('Daily Availability')} {range.min}–{range.max}%"
         onpointermove={(e) => (hoveredIndex = pointAt(e.clientX, e.currentTarget.getBoundingClientRect()))}
         onpointerleave={() => (hoveredIndex = null)}
       >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--up)" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="var(--up)" stop-opacity="0" />
+          </linearGradient>
+        </defs>
         <!-- 100% ceiling -->
         <line
           x1={PAD.left}
           x2={PAD.left + plotW}
           y1={yOf(Y_CEIL)}
           y2={yOf(Y_CEIL)}
-          class="stroke-border"
+          class="stroke-border/60"
           stroke-width="1"
           stroke-dasharray="2 4"
         />
@@ -193,13 +213,13 @@
                  M command would draw nothing, so give it a dot. -->
             <circle cx={xOf(segment[0].index)} cy={yOf(segment[0].uptime!)} r="2" fill="var(--up)" />
           {:else}
-            <path d={areaPath(segment)} fill="var(--up)" opacity="0.1" />
+            <path d={areaPath(segment)} fill="url(#{gradientId})" />
           {/if}
           <path
             d={linePath(segment)}
             fill="none"
             stroke="var(--up)"
-            stroke-width="2"
+            stroke-width="1.5"
             stroke-linejoin="round"
             stroke-linecap="round"
           />
