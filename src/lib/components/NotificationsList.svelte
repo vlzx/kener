@@ -16,6 +16,7 @@
     notifications?: NotificationEvent[];
     loading?: boolean;
     fetchOnMount?: boolean;
+    layout?: "popover" | "aside";
   }
 
   let {
@@ -23,7 +24,8 @@
     eventsPath = "",
     notifications = $bindable<NotificationEvent[]>([]),
     loading = $bindable(false),
-    fetchOnMount = true
+    fetchOnMount = true,
+    layout = "popover"
   }: Props = $props();
 
   const defaultEventsPath = $derived(`/events/${format(new Date(), "MMMM-yyyy")}`);
@@ -105,7 +107,11 @@
     {$t("No events to show")}
   </div>
 {:else}
-  <div class="scrollbar-hidden max-h-96 overflow-y-auto">
+  <div
+    class={layout === "aside"
+      ? "[scrollbar-width:thin] sm:max-h-[calc(100vh-13rem)] sm:overflow-y-auto"
+      : "scrollbar-hidden max-h-96 overflow-y-auto"}
+  >
     {#each notifications as item, i (`${item.eventType}-${item.eventURL}-${item.eventDate}-${i}`)}
       {@const eventId = getEventId(item.eventURL)}
       {#if item.eventURL.startsWith("/incidents/")}

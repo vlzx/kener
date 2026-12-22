@@ -234,8 +234,8 @@
       {/if}
     </div>
     {#if eventListPlacement === "aside"}
-      <div class="col-span-1 overflow-hidden rounded-3xl border sm:col-span-5">
-        <NotificationsList monitorTags={data.monitorTags} />
+      <div class="col-span-1 overflow-hidden rounded-3xl border sm:sticky sm:top-32 sm:col-span-5 sm:self-start">
+        <NotificationsList monitorTags={data.monitorTags} layout="aside" />
       </div>
     {/if}
   </div>
